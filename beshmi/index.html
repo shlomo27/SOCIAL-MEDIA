@@ -1,0 +1,626 @@
+<title>בשמי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Suez+One&family=Frank+Ruhl+Libre:wght@400;500&display=swap">
+<style>
+/* Layout: a single working column. Home = composer + my cases; a case = a file folder of steps, with letters set like printed paper. */
+:root{
+  --bg:#F4F5F9; --surface:#FFFFFF; --sunk:#E9EBF3; --paper:#FFFDF7;
+  --ink:#171A2C; --muted:#5D6280; --line:#D9DCE8;
+  --accent:#3445D1; --accent-ink:#FFFFFF; --accent-soft:#E4E7FB;
+  --stamp:#C2334D;
+  --ok:#1C7C54; --ok-soft:#DDF2E8; --warn:#9A5B00; --warn-soft:#FBEFD9;
+  --shadow:0 1px 2px rgb(23 26 44 / .06), 0 8px 24px rgb(23 26 44 / .07);
+  --f-display:"Suez One","IBM Plex Sans Hebrew",system-ui,serif;
+  --f-body:"IBM Plex Sans Hebrew",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --f-letter:"Frank Ruhl Libre","David","Times New Roman",serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1120; --surface:#181B2E; --sunk:#21253C; --paper:#1E2134;
+  --ink:#E8EAF4; --muted:#9AA0BF; --line:#2B3050;
+  --accent:#8F9BFF; --accent-ink:#0E1130; --accent-soft:#262B52;
+  --stamp:#F0778C;
+  --ok:#5FD3A0; --ok-soft:#173A2E; --warn:#F2B55C; --warn-soft:#3A2C14;
+  --shadow:0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .3);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1120; --surface:#181B2E; --sunk:#21253C; --paper:#1E2134;
+  --ink:#E8EAF4; --muted:#9AA0BF; --line:#2B3050;
+  --accent:#8F9BFF; --accent-ink:#0E1130; --accent-soft:#262B52;
+  --stamp:#F0778C;
+  --ok:#5FD3A0; --ok-soft:#173A2E; --warn:#F2B55C; --warn-soft:#3A2C14;
+  --shadow:0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .3);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:760px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-size:1.55rem;line-height:1;border:0;background:none;padding:0}
+.seal{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--stamp);color:var(--stamp);display:grid;place-items:center;font-size:.95rem;transform:rotate(-12deg)}
+.top small{color:var(--muted);font-size:.85rem}
+
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:11px 18px;font-weight:600;background:var(--accent);color:var(--accent-ink);white-space:nowrap}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.btn.soft{background:var(--accent-soft);color:var(--accent)}
+.btn.small{padding:7px 12px;font-size:.88rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.linkish{border:0;background:none;color:var(--muted);text-decoration:underline;padding:0;font-size:.88rem}
+
+/* home */
+.hero{padding-block:30px 10px}
+.hero h1{font-family:var(--f-display);font-weight:400;font-size:clamp(1.8rem,5.5vw,2.7rem);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{margin:0 0 18px;color:var(--muted);max-width:58ch}
+.composer{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:12px;display:grid;gap:10px}
+.composer textarea{border:0;background:var(--sunk);border-radius:10px;padding:12px 14px;min-height:110px;resize:vertical;width:100%;outline:none}
+.composer-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ex{border:1.5px dashed var(--line);background:transparent;border-radius:999px;padding:6px 12px;font-size:.86rem;color:var(--muted)}
+.ex:hover{border-color:var(--accent);color:var(--accent)}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-block:22px 6px}
+.how div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:.9rem;color:var(--muted)}
+.how b{display:block;color:var(--ink);font-size:.95rem;margin-bottom:2px}
+@media (max-width:560px){.how{grid-template-columns:1fr}}
+
+h2.sec{font-size:1rem;font-weight:600;margin:28px 0 10px;display:flex;justify-content:space-between;align-items:center}
+.cases{display:grid;gap:10px;padding-bottom:30px}
+.case-card{display:grid;gap:4px;text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;width:100%}
+.case-card:hover{border-color:var(--accent)}
+.cc-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.cc-top strong{font-size:1.02rem}
+.meta{color:var(--muted);font-size:.88rem}
+.pill{font-size:.76rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.ready{background:var(--accent-soft);color:var(--accent)}
+.pill.waiting{background:var(--warn-soft);color:var(--warn)}
+.pill.due{background:var(--stamp);color:#fff}
+.pill.resolved{background:var(--ok-soft);color:var(--ok)}
+.pill.escalated{background:transparent;color:var(--stamp);border:1.5px solid var(--stamp)}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted);text-align:center;font-size:.92rem}
+
+/* case view */
+.case-head{padding-block:18px 6px;display:grid;gap:6px}
+.case-head h1{font-family:var(--f-display);font-weight:400;font-size:clamp(1.5rem,4.5vw,2.1rem);line-height:1.15;margin:0}
+.crumbs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:12px;margin-top:14px}
+.panel h3{margin:0;font-size:1.05rem;display:flex;align-items:center;gap:10px}
+.step-no{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:.85rem;font-weight:700;flex:none;font-variant-numeric:tabular-nums}
+.panel.done .step-no{background:var(--ok-soft);color:var(--ok)}
+.quote{background:var(--sunk);border-radius:10px;padding:10px 14px;margin:0;white-space:pre-wrap;font-size:.93rem}
+form{display:grid;gap:12px}
+.field{display:grid;gap:5px}
+.field>span{font-weight:500;font-size:.93rem}
+.field small{color:var(--muted)}
+.field input,.field textarea{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;width:100%}
+.field textarea{min-height:80px;resize:vertical}
+ul.clean{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.right{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:.95rem}
+.right::before{content:"§";color:var(--accent);font-weight:700;font-family:var(--f-letter);font-size:1.1rem;line-height:1.3}
+.channel{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ch-ico{width:38px;height:38px;border-radius:9px;background:var(--sunk);display:grid;place-items:center;font-size:.72rem;font-weight:700;color:var(--muted)}
+.channel p{margin:0;font-size:.9rem;color:var(--muted)}
+.unverified{font-size:.75rem;color:var(--warn);font-weight:600}
+.steps{counter-reset:s;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:8px;font-size:.94rem}
+.steps li::before{counter-increment:s;content:counter(s);width:24px;height:24px;border-radius:6px;background:var(--sunk);display:grid;place-items:center;font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.steps .when{color:var(--muted);font-size:.85rem}
+
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:22px 22px 26px;font-family:var(--f-letter);font-size:1.06rem;line-height:1.75;white-space:pre-wrap;box-shadow:0 1px 0 var(--line),0 3px 0 -1px var(--paper),0 4px 0 -1px var(--line);position:relative;overflow-wrap:anywhere}
+.paper .subj{font-weight:500;text-decoration:underline;text-underline-offset:4px;display:block;margin-bottom:10px}
+.paper textarea{width:100%;min-height:340px;border:0;background:transparent;font:inherit;line-height:inherit;resize:vertical;outline:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:.9rem}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.callout{border-radius:10px;padding:10px 14px;font-size:.92rem}
+.callout.warn{background:var(--warn-soft);color:var(--warn)}
+.callout.ok{background:var(--ok-soft);color:var(--ok)}
+.callout.info{background:var(--accent-soft);color:var(--accent)}
+.thinking{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.93rem}
+.dots{display:inline-flex;gap:4px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:b 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.7}}
+.timeline{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.timeline li{display:grid;grid-template-columns:14px 1fr;gap:10px;padding-bottom:12px;position:relative;font-size:.9rem}
+.timeline li::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);margin-top:6px}
+.timeline li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:4px;top:18px;bottom:0;width:2px;background:var(--line)}
+.timeline time{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums;display:block}
+.msg{font-size:.9rem;color:var(--stamp)}
+footer{color:var(--muted);font-size:.8rem;padding-block:24px 34px;text-align:center;max-width:60ch;margin-inline:auto}
+</style>
+
+<div dir="rtl" lang="he">
+<header class="top"><div class="wrap">
+  <button class="logo" type="button" data-home><span class="seal" aria-hidden="true">✓</span>בשמי</button>
+  <small>פונים לחברות בשבילך</small>
+</div></header>
+
+<main class="wrap" id="app"></main>
+<footer class="wrap">בשמי מנסח ומארגן פניות לחברות ולגופי פיקוח. זה לא ייעוץ משפטי. כתובות ומספרי טלפון מגיעים מהידע של Claude, ולכן בדקו אותם באתר הרשמי לפני שליחה.</footer>
+</div>
+
+<script>
+document.documentElement.setAttribute('dir','rtl');
+document.documentElement.setAttribute('lang','he');
+
+const DOMAINS = {
+  telecom:'סלולר, אינטרנט וטלוויזיה', bank:'בנקים ואשראי', flight:'טיסות', insurance:'ביטוח',
+  utilities:'חשמל, מים וגז', health:'קופות חולים', retail:'קניות ומנויים', other:'כללי'
+};
+const PLAYBOOKS = {
+  telecom:`- סדר פנייה: קודם מוקד השירות של החברה, אחר כך הממונה על תלונות הציבור בחברה, ורק אז תלונה למשרד התקשורת (אגף פניות הציבור, טופס מקוון באתר gov.il). משרד התקשורת מצפה שקודם פנו לחברה.
+- ביטול שירות: לפי חוק הגנת הצרכן אפשר לבטל עסקה מתמשכת בטלפון, במייל, בהודעה או באתר, והחברה חייבת לבצע את הביטול תוך 3 ימי עסקים. בסלולר אין קנס יציאה (למעט יתרת תשלומים על ציוד).
+- חיוב ביתר או שירות שלא הוזמן: לדרוש ביטול החיוב והחזר מלא, ופירוט חשבונית.
+- לבקש מספר פנייה ולשמור תיעוד של כל שיחה.`,
+  bank:`- סדר פנייה: הסניף או המוקד, אחר כך יחידת פניות הציבור של הבנק או של חברת האשראי, ורק אז היחידה לפניות הציבור בפיקוח על הבנקים בבנק ישראל (טופס מקוון). גם חברות כרטיסי האשראי בפיקוח בנק ישראל.
+- עמלות: הבנק רשאי לגבות רק עמלות שמופיעות בתעריפון שלו ובסכום שמופיע בו. מותר לבקש מסלול עמלות בסיסי. עמלה שלא סוכמה או שגויה: לדרוש החזר.
+- לבקש פירוט בכתב של כל חיוב שנוי במחלוקת.`,
+  flight:`- חוק שירותי תעופה (פיצוי וסיוע בשל ביטול טיסה או שינוי בתנאיה), התשע"ב-2012:
+  * ביטול טיסה שהודע עליו פחות מ-14 יום מראש מזכה בפיצוי כספי קבוע לפי מרחק הטיסה (הסכומים צמודים ומתעדכנים, יש לבדוק את הסכום העדכני), בנוסף להחזר כספי או לכרטיס חלופי. החברה פטורה מפיצוי כספי רק אם הביטול נבע מנסיבות מיוחדות שלא בשליטתה.
+  * עיכוב של 8 שעות ומעלה נחשב כביטול.
+  * עיכוב של שעתיים ומעלה מזכה בשירותי סיוע (מזון, שתייה, אמצעי תקשורת). עיכוב של 5 שעות ומעלה מזכה באפשרות לקבל החזר.
+- בטיסה שיצאה מאירופה או בחברה אירופית ייתכן שחלה גם התקנה האירופית EC 261.
+- סדר פנייה: דרישה בכתב לחברת התעופה עם מספר הטיסה, התאריך ופרטי ההזמנה. אם לא משלמים, תביעה בבית המשפט לתביעות קטנות (בלי עורך דין). חברות רבות משלמות לאחר מכתב דרישה מפורט.`,
+  insurance:`- סדר פנייה: הנציג או מחלקת התביעות, אחר כך הממונה על פניות הציבור בחברת הביטוח (חובה שיהיה כזה בכל חברה), ורק אז מחלקת פניות הציבור ברשות שוק ההון, ביטוח וחיסכון (טופס מקוון).
+- דחיית תביעה: לדרוש נימוק מפורט בכתב ואת סעיף הפוליסה שעליו מתבססת הדחייה.
+- לפי חוק חוזה הביטוח, תגמולים משולמים בדרך כלל תוך 30 יום מהיום שנמסרו המסמכים הדרושים. אם החברה מעכבת בלי סיבה, אפשר לציין זאת.`,
+  utilities:`- חשמל: קודם חברת החשמל או הספק, אחר כך פניות הציבור ברשות החשמל.
+- מים וביוב: קודם תאגיד המים, אחר כך פניות הציבור ברשות המים.
+- חיוב חריג: לבקש בדיקת מונה ופירוט קריאות.`,
+  health:`- קופת חולים: קודם פניות הציבור של הקופה, ואם לא נפתר, נציבות קבילות הציבור לחוק ביטוח בריאות ממלכתי במשרד הבריאות.
+- לבקש החלטה מנומקת בכתב על כל סירוב (למשל להתחייבות או לתרופה).`,
+  retail:`- חוק הגנת הצרכן: בעסקה מרחוק (אינטרנט או טלפון) אפשר בדרך כלל לבטל תוך 14 יום מקבלת המוצר או מסמך הגילוי. עסקה מתמשכת (מנוי) אפשר לבטל בכל דרך שבה נעשתה ההתקשרות וגם בטלפון, במייל או בהודעה, והעסק חייב לבצע את הביטול תוך 3 ימי עסקים.
+- מוצר פגום: לדרוש תיקון, החלפה או החזר לפי האחריות.
+- אם לא נפתר: תלונה לרשות להגנת הצרכן ולסחר הוגן (טופס מקוון), או תביעה קטנה.`,
+  other:`- סדר כללי: פנייה בכתב לשירות הלקוחות עם תיאור עובדתי, מה מבקשים ותאריך יעד. אחר כך פנייה למנהל או לממונה על פניות הציבור בחברה.
+- אם לא נפתר: הגוף המפקח על התחום אם יש כזה, ובמקרים צרכניים הרשות להגנת הצרכן ולסחר הוגן. אפשרות נוספת: בית המשפט לתביעות קטנות.`
+};
+const RULES = `כללים קבועים:
+- כתוב בעברית תקינה ופשוטה.
+- אל תמציא כתובות מייל, מספרי טלפון, מספרי סעיפים או סכומים מדויקים. אם אינך בטוח לחלוטין, תאר איפה מוצאים את הפרט (למשל "בדף צור קשר באתר החברה").
+- כשחסר פרט אישי במכתב (שם, ת.ז., מספר לקוח שלא נמסר), השאר מקום בסוגריים מרובעים, למשל [מספר תעודת זהות].
+- היה תקיף ומנומס, עובדתי, בלי איומים ריקים.`;
+
+const STATUS = {
+  questions:{t:'ממתין לפרטים', c:''},
+  ready:{t:'מוכן לשליחה', c:'ready'},
+  waiting:{t:'נשלח, ממתין לתשובה', c:'waiting'},
+  resolved:{t:'נפתר', c:'resolved'},
+  escalated:{t:'הוגשה תלונה', c:'escalated'}
+};
+const EXAMPLES = [
+  'חברת הסלולר חייבה אותי פעמיים על אותו חודש, 89 ₪ כל פעם',
+  'הטיסה שלי לאתונה בוטלה יום לפני, והחברה מציעה רק זיכוי',
+  'הבנק גובה ממני עמלת פעולה שלא סיכמנו עליה',
+  'ביקשתי לבטל מנוי לחדר כושר והם ממשיכים לחייב',
+  'חברת הביטוח דחתה תביעה על נזק מים בדירה'
+];
+
+const S = {view:'home', caseId:null, cases:{}, sample:null, db:null, me:null, store:'memory', busy:null, tab:'letter', ctl:null};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = ms => { try{ return new Date(ms).toLocaleDateString('he-IL',{day:'numeric',month:'short'}); }catch(e){ return ''; } };
+const fmtFull = ms => { try{ return new Date(ms).toLocaleString('he-IL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
+const DAY = 864e5;
+
+/* ---------- storage ---------- */
+function casesCol(){ return S.db.collection('data/users/'+S.me); }
+async function saveCase(c){
+  c.updatedAt = Date.now();
+  S.cases[c.id] = c;
+  if(S.store==='db'){
+    try{ await casesCol().doc(c.id).set(JSON.parse(JSON.stringify(c))); }
+    catch(e){ toastErr(e?.code==='quota_exceeded' ? 'נגמר המקום לשמירת פניות. מחקו פניות ישנות.' : 'השמירה נכשלה. השינוי נשמר רק בחלון הזה.'); }
+  } else {
+    try{ localStorage.setItem('beshmi.cases', JSON.stringify(S.cases)); }catch(e){}
+  }
+}
+async function deleteCase(id){
+  delete S.cases[id];
+  if(S.store==='db'){ try{ await casesCol().doc(id).delete(); }catch(e){} }
+  else { try{ localStorage.setItem('beshmi.cases', JSON.stringify(S.cases)); }catch(e){} }
+}
+function log(c, text){ (c.events ||= []).push({t:Date.now(), text}); }
+function newId(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* ---------- Claude ---------- */
+async function ask(prompt, label){
+  if(!S.sample) throw {code:'unavailable'};
+  S.ctl = new AbortController();
+  S.busy = label; render();
+  try{ return await S.sample.json(prompt, {modelTier:'default', signal:S.ctl.signal}); }
+  finally{ S.busy = null; S.ctl = null; }
+}
+function errText(e){
+  switch(e?.code){
+    case 'not_granted': return 'כדי שהסוכן יעבוד צריך לאשר לדף להשתמש ב-Claude. רעננו את הדף ואשרו.';
+    case 'rate_limited': return 'יותר מדי בקשות ברגע זה. חכו דקה ונסו שוב.';
+    case 'invalid_json': return 'התשובה לא התקבלה בצורה תקינה. נסו שוב.';
+    case 'cancelled': return 'הפעולה בוטלה.';
+    case 'unavailable': return 'הסוכן לא זמין בתצוגה הזו. פתחו את הדף ב-claude.ai כשאתם מחוברים.';
+    default: return 'משהו השתבש. נסו שוב בעוד רגע.';
+  }
+}
+let toastTimer;
+function toastErr(t){ S.err = t; render(); clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ S.err=null; render(); }, 7000); }
+
+function caseContext(c){
+  const ans = (c.analysis?.questions||[]).map(q=>`- ${q.q}: ${c.answers?.[q.id] || '(לא נענה)'}`).join('\n');
+  return `תיאור המשתמש: """${c.story}"""
+תחום: ${DOMAINS[c.analysis?.domain]||'כללי'}
+חברה: ${c.analysis?.company || 'לא ידוע'}
+מה המשתמש רוצה להשיג: ${c.analysis?.goal || ''}
+פרטים שהמשתמש מסר:
+${ans || '(אין)'}
+שם לחתימה: ${c.answers?._name || '[שם מלא]'}`;
+}
+
+async function analyze(story){
+  const prompt = `אתה "בשמי", סוכן שעוזר לצרכנים בישראל לפנות לחברות ולגופי פיקוח.
+המשתמש תיאר בעיה במילים שלו:
+"""${story}"""
+
+משימה: זהה את התחום ואת החברה, ונסח עד 5 שאלות קצרות על מה שבאמת חסר כדי לנסח פנייה אפקטיבית (למשל מספר לקוח או הזמנה, תאריכים, סכומים, מה כבר נעשה ומה ענו). אל תשאל על שם או תעודת זהות. אם הכל ידוע, החזר מערך שאלות ריק.
+התחומים האפשריים: ${Object.entries(DOMAINS).map(([k,v])=>k+' = '+v).join(', ')}.
+${RULES}
+
+החזר JSON בלבד, בדיוק במבנה הזה:
+{"domain":"telecom","company":"שם החברה או null","title":"כותרת של עד 6 מילים","summary":"משפט אחד שמסכם מה קרה","goal":"מה המשתמש רוצה להשיג","questions":[{"id":"q1","q":"השאלה","hint":"דוגמה קצרה לתשובה"}]}`;
+  const r = await ask(prompt, 'קורא את מה שכתבת ומזהה את החברה והתחום…');
+  if(!r || typeof r!=='object' || !r.summary) throw {code:'invalid_json'};
+  if(!DOMAINS[r.domain]) r.domain = 'other';
+  r.questions = Array.isArray(r.questions) ? r.questions.slice(0,5).map((q,i)=>({id:'q'+(i+1), q:String(q.q||''), hint:String(q.hint||'')})).filter(q=>q.q) : [];
+  return r;
+}
+
+async function makePlan(c){
+  const d = c.analysis.domain;
+  const prompt = `אתה "בשמי", סוכן שפונה לחברות בשם צרכנים בישראל.
+${caseContext(c)}
+
+ידע מקצועי לתחום הזה (השתמש בו, אל תחרוג ממנו בעובדות משפטיות):
+${PLAYBOOKS[d] || PLAYBOOKS.other}
+
+${RULES}
+
+משימה: בנה תוכנית פעולה והכן את הטקסטים לשליחה.
+- rights: 2 עד 4 זכויות או טיעונים רלוונטיים, במשפט אחד כל אחד.
+- channels: 2 עד 4 ערוצי פנייה לחברה הזו, מהמומלץ ביותר. type אחד מ: email, web, whatsapp, phone, chat, branch. ב-where תאר איך ואיפה מוצאים את הערוץ. ב-detail כתוב כתובת או מספר רק אם אתה בטוח בו, אחרת null.
+- steps: 3 עד 5 צעדים לפי הסדר, כולל מתי עוברים לשלב הבא.
+- letter: מכתב פנייה רשמי לשירות הלקוחות, עם פתיחה, תיאור עובדתי, הדרישה המדויקת, תאריך יעד לתשובה (14 יום) וחתימה בשם המשתמש.
+- whatsapp: גרסה קצרה של הפנייה (עד 4 שורות) לשליחה בצ'אט או בוואטסאפ.
+- followup_days: אחרי כמה ימים בלי תשובה לשלוח תזכורת (מספר).
+- escalation: הגוף שאליו מגישים תלונה אם החברה לא פותרת, מתי עושים זאת, איך מגישים, ונוסח תלונה מלא שמתאר את הבעיה ואת הניסיונות לפתור אותה מול החברה.
+
+החזר JSON בלבד במבנה הזה:
+{"rights":["..."],"channels":[{"type":"email","label":"שם הערוץ","where":"איפה מוצאים","detail":null}],"steps":[{"title":"...","when":"..."}],"letter":{"subject":"...","body":"..."},"whatsapp":"...","followup_days":5,"escalation":{"body":"שם הגוף","when":"...","how":"...","complaint":"..."}}`;
+  const r = await ask(prompt, 'מכין תוכנית פעולה, מכתב פנייה וטיוטת תלונה…');
+  if(!r || !r.letter || !r.letter.body) throw {code:'invalid_json'};
+  r.rights = Array.isArray(r.rights)?r.rights:[]; r.channels = Array.isArray(r.channels)?r.channels:[]; r.steps = Array.isArray(r.steps)?r.steps:[];
+  r.followup_days = Math.min(30, Math.max(2, Number(r.followup_days)||7));
+  r.escalation ||= {};
+  return r;
+}
+
+async function readReply(c, reply){
+  const prompt = `אתה "בשמי", סוכן שפונה לחברות בשם צרכנים בישראל.
+${caseContext(c)}
+
+המכתב ששלחנו:
+"""${c.plan.letter.subject}\n${c.plan.letter.body}"""
+${(c.replies||[]).length ? 'תשובות קודמות מהחברה:\n'+c.replies.map(r=>'- '+r.text).join('\n') : ''}
+
+התשובה החדשה שהתקבלה מהחברה:
+"""${reply}"""
+
+ידע מקצועי לתחום:
+${PLAYBOOKS[c.analysis.domain] || PLAYBOOKS.other}
+${RULES}
+
+משימה: הערך את התשובה ביחס למה שהמשתמש רוצה להשיג, ונסח את הצעד הבא.
+assessment אחד מ: resolved (הבעיה נפתרה), partial (נפתרה חלקית), rejected (סירוב), stalling (מתחמקים או מושכים זמן), needs_info (מבקשים פרטים).
+אם הבעיה לא נפתרה במלואה, נסח מכתב המשך תקיף יותר שמתייחס לתשובה שלהם. אם כבר היו שני סירובים או התחמקויות, או שהסירוב סופי, המלץ על הגשת תלונה (escalate=true).
+
+החזר JSON בלבד:
+{"assessment":"partial","explain":"משפט או שניים בגובה העיניים","next":"מה לעשות עכשיו","followup":{"subject":"...","body":"..."},"escalate":false}`;
+  const r = await ask(prompt, 'קורא את התשובה של החברה ומחליט מה הצעד הבא…');
+  if(!r || !r.assessment) throw {code:'invalid_json'};
+  return r;
+}
+
+/* ---------- views ---------- */
+function statusOf(c){
+  if(c.status==='waiting' && c.dueAt && Date.now()>c.dueAt) return {t:'הגיע הזמן לתזכורת', c:'due'};
+  return STATUS[c.status] || STATUS.questions;
+}
+function busyHTML(){
+  return S.busy ? `<div class="panel"><div class="thinking"><span class="dots"><i></i><i></i><i></i></span><span>${esc(S.busy)} זה יכול לקחת עד דקה.</span></div><div><button class="linkish" type="button" data-stop>עצירה</button></div></div>` : '';
+}
+function errHTML(){ return S.err ? `<div class="callout warn" role="alert" style="margin-top:14px">${esc(S.err)}</div>` : ''; }
+
+function viewHome(){
+  const list = Object.values(S.cases).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const noAgent = S.ready && !S.sample;
+  return `
+  <section class="hero">
+    <h1>ספרו מה קרה. <em>אנחנו נפנה בשמכם.</em></h1>
+    <p>כתבו במילים שלכם מה הבעיה ועם איזו חברה. הסוכן יזהה לאן פונים, ינסח את הפנייה, יעקוב אחרי התשובה ויכין תלונה לגוף הפיקוח אם צריך.</p>
+    <form class="composer" id="newForm">
+      <label for="story" class="meta">מה קרה?</label>
+      <textarea id="story" maxlength="2000" placeholder="למשל: חברת הסלולר חייבה אותי פעמיים על אותו חודש…">${esc(S.draft||'')}</textarea>
+      <div class="composer-foot">
+        <span class="meta">${S.store==='db'?'הפניות נשמרות בחשבון שלך ורק את/ה רואה אותן':'הפניות נשמרות בדפדפן הזה'}</span>
+        <button class="btn" type="submit" ${S.busy||noAgent?'disabled':''}>התחלת פנייה</button>
+      </div>
+    </form>
+    <div class="examples">${EXAMPLES.map(e=>`<button class="ex" type="button" data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+    ${noAgent?`<div class="callout warn" style="margin-top:14px">הסוכן זמין רק כשפותחים את הדף ב-claude.ai כשמחוברים לחשבון.</div>`:''}
+    ${busyHTML()}${errHTML()}
+    <div class="how">
+      <div><b>מבינים את הבעיה</b>זיהוי החברה, התחום והפרטים שחסרים</div>
+      <div><b>פונים לחברה</b>מכתב רשמי, הודעה קצרה לוואטסאפ ותזכורות</div>
+      <div><b>מסלימים אם צריך</b>תלונה מוכנה לגוף הפיקוח המתאים</div>
+    </div>
+  </section>
+  <h2 class="sec">הפניות שלי</h2>
+  <div class="cases">${list.length ? list.map(c=>{
+    const st = statusOf(c);
+    return `<button class="case-card" type="button" data-case="${esc(c.id)}">
+      <div class="cc-top"><strong>${esc(c.analysis?.title || c.story.slice(0,40))}</strong><span class="pill ${st.c}">${esc(st.t)}</span></div>
+      <div class="meta">${esc(c.analysis?.company || 'חברה לא ידועה')} · ${esc(DOMAINS[c.analysis?.domain]||'כללי')} · נפתח ${fmt(c.createdAt)}</div>
+    </button>`;}).join('') : `<div class="empty">עוד אין פניות. כתבו למעלה מה קרה כדי להתחיל.</div>`}</div>`;
+}
+
+function viewCase(c){
+  const st = statusOf(c);
+  const a = c.analysis, p = c.plan;
+  let html = `<div class="case-head">
+    <div class="crumbs"><button class="linkish" type="button" data-home>→ כל הפניות</button></div>
+    <h1>${esc(a.title || 'פנייה')}</h1>
+    <div class="crumbs"><span class="pill ${st.c}">${esc(st.t)}</span><span class="meta">${esc(a.company||'חברה לא ידועה')} · ${esc(DOMAINS[a.domain])}</span></div>
+  </div>`;
+
+  // step 1: understanding + questions
+  html += `<section class="panel ${p?'done':''}"><h3><span class="step-no">1</span>מה הבנתי</h3>
+    <p class="quote">${esc(c.story)}</p>
+    <div><b>בקצרה:</b> ${esc(a.summary)}</div>
+    <div><b>המטרה:</b> ${esc(a.goal)}</div>`;
+  if(!p){
+    html += `<form id="qForm">
+      ${a.questions.map(q=>`<label class="field"><span>${esc(q.q)}</span><input id="ans-${q.id}" value="${esc(c.answers?.[q.id]||'')}" placeholder="${esc(q.hint)}"></label>`).join('')}
+      <label class="field"><span>השם שלך לחתימה על המכתב</span><input id="ans-_name" value="${esc(c.answers?._name||'')}" placeholder="אפשר להשאיר ריק ולהשלים אחר כך" autocomplete="name"></label>
+      <small class="meta">אפשר לדלג על שאלות. מה שחסר יסומן במכתב בסוגריים להשלמה.</small>
+      <div class="row"><button class="btn" type="submit" ${S.busy?'disabled':''}>הכינו לי את הפנייה</button></div>
+    </form>`;
+  }
+  html += `</section>`;
+  html += busyHTML() + errHTML();
+  if(!p){ return html + delHTML(c); }
+
+  // step 2: rights + where
+  html += `<section class="panel done"><h3><span class="step-no">2</span>הזכויות שלך ולאן פונים</h3>
+    ${p.rights.length?`<ul class="clean">${p.rights.map(r=>`<li class="right">${esc(r)}</li>`).join('')}</ul>`:''}
+    <ul class="clean">${p.channels.map(ch=>`<li class="channel"><span class="ch-ico">${esc(({email:'מייל',web:'אתר',whatsapp:'WA',phone:'טלפון',chat:'צ׳אט',branch:'סניף'})[ch.type]||'•')}</span>
+      <div><b>${esc(ch.label||'')}</b>${ch.detail?` <span dir="ltr" style="user-select:all">${esc(ch.detail)}</span> <span class="unverified">לבדוק באתר</span>`:''}<p>${esc(ch.where||'')}</p></div></li>`).join('')}</ul>
+    ${p.steps.length?`<h4 style="margin:6px 0 0">התוכנית</h4><ol class="steps">${p.steps.map(s=>`<li><div>${esc(s.title)}${s.when?`<div class="when">${esc(s.when)}</div>`:''}</div></li>`).join('')}</ol>`:''}
+  </section>`;
+
+  // step 3: the letter
+  const sent = c.status!=='ready';
+  html += `<section class="panel ${sent?'done':''}"><h3><span class="step-no">3</span>הפנייה לחברה</h3>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="letter" aria-selected="${S.tab==='letter'}">מכתב רשמי</button>
+      <button type="button" role="tab" data-tab="wa" aria-selected="${S.tab==='wa'}">הודעה קצרה</button>
+    </div>`;
+  if(S.tab==='wa'){
+    html += `<div class="paper" id="waText">${esc(p.whatsapp||'')}</div>
+      <div class="row"><button class="btn soft small" type="button" data-copy="wa">העתקה</button>
+      <a class="btn ghost small" href="https://wa.me/?text=${encodeURIComponent(p.whatsapp||'')}" target="_blank" rel="noopener">פתיחה בוואטסאפ</a></div>
+      <small class="meta">בוואטסאפ תבחרו את הצ'אט של החברה והטקסט כבר יהיה מוכן. נשאר רק ללחוץ "שלח".</small>`;
+  } else if(S.editing){
+    html += `<div class="paper"><textarea id="letterEdit" aria-label="עריכת המכתב">${esc(p.letter.subject+'\n\n'+p.letter.body)}</textarea></div>
+      <div class="row"><button class="btn small" type="button" data-save-letter>שמירת שינויים</button><button class="btn ghost small" type="button" data-cancel-edit>ביטול</button></div>`;
+  } else {
+    html += `<div class="paper" id="letterText"><span class="subj">${esc(p.letter.subject)}</span>${esc(p.letter.body)}</div>
+      <div class="row"><button class="btn soft small" type="button" data-copy="letter">העתקת המכתב</button><button class="btn ghost small" type="button" data-edit>עריכה</button></div>
+      <small class="meta">השלימו את מה שמופיע בסוגריים מרובעים לפני השליחה.</small>`;
+  }
+  if(c.status==='ready'){
+    html += `<div class="callout info">שלחו את הפנייה באחד הערוצים שלמעלה, ואז סמנו כאן. נזכיר לכם לשלוח תזכורת אם לא יענו תוך ${p.followup_days} ימים.</div>
+      <div class="row"><button class="btn" type="button" data-sent>שלחתי את הפנייה</button></div>`;
+  } else if(c.status==='waiting'){
+    const due = c.dueAt && Date.now()>c.dueAt;
+    html += `<div class="callout ${due?'warn':'info'}">${due?`עברו ${p.followup_days} ימים בלי תשובה. כדאי לשלוח תזכורת או לעבור לשלב הבא.`:`נשלח ב-${fmt(c.sentAt)}. אם לא תגיע תשובה עד ${fmt(c.dueAt)}, נציע תזכורת.`}</div>`;
+  }
+  html += `</section>`;
+
+  // step 4: replies
+  if(c.status!=='ready'){
+    html += `<section class="panel ${c.status==='resolved'?'done':''}"><h3><span class="step-no">4</span>התשובה של החברה</h3>`;
+    for(const r of (c.replies||[])){
+      const lab = {resolved:['נפתר','ok'],partial:['נפתר חלקית','info'],rejected:['סירוב','warn'],stalling:['מושכים זמן','warn'],needs_info:['מבקשים פרטים','info']}[r.result?.assessment] || ['תשובה','info'];
+      html += `<div class="quote">${esc(r.text)}</div>
+        ${r.result?`<div class="callout ${lab[1]}"><b>${lab[0]}.</b> ${esc(r.result.explain||'')} ${esc(r.result.next||'')}</div>
+        ${r.result.assessment!=='resolved' && r.result.followup?.body ? `<div class="paper"><span class="subj">${esc(r.result.followup.subject||'')}</span>${esc(r.result.followup.body)}</div>
+        <div class="row"><button class="btn soft small" type="button" data-copy-reply="${esc(r.t)}">העתקת מכתב ההמשך</button></div>`:''}`:''}`;
+    }
+    if(c.status!=='resolved'){
+      html += `<form id="replyForm"><label class="field"><span>${(c.replies||[]).length?'קיבלתם תשובה נוספת?':'קיבלתם תשובה?'} הדביקו אותה כאן</span>
+        <textarea id="replyText" maxlength="4000" placeholder="העתיקו את המייל, את ההודעה או סיכום של מה שאמרו לכם בטלפון"></textarea></label>
+        <div class="row"><button class="btn" type="submit" ${S.busy?'disabled':''}>מה עושים עכשיו?</button>
+        <button class="btn ghost" type="button" data-resolved>הבעיה נפתרה</button></div></form>`;
+    } else {
+      html += `<div class="callout ok">הבעיה סומנה כפתורה. כל הכבוד על ההתעקשות.</div>`;
+    }
+    html += `</section>`;
+  }
+
+  // step 5: escalation
+  const e = p.escalation || {};
+  if(e.complaint){
+    const suggest = (c.replies||[]).some(r=>r.result?.escalate) || (c.dueAt && Date.now()>c.dueAt + p.followup_days*DAY);
+    html += `<section class="panel ${c.status==='escalated'?'done':''}"><h3><span class="step-no">5</span>תלונה ל${esc(e.body||'גוף הפיקוח')}</h3>
+      ${suggest && c.status!=='escalated'?`<div class="callout warn">החברה לא פתרה את הבעיה. זה הזמן להגיש תלונה.</div>`:''}
+      <div class="meta"><b>מתי:</b> ${esc(e.when||'')}<br><b>איך:</b> ${esc(e.how||'')}</div>
+      ${S.showComplaint ? `<div class="paper" id="complaintText">${esc(e.complaint)}</div>
+        <div class="row"><button class="btn soft small" type="button" data-copy="complaint">העתקת התלונה</button>
+        ${c.status!=='escalated'?`<button class="btn small" type="button" data-escalated>הגשתי את התלונה</button>`:''}</div>
+        <small class="meta">רוב הטפסים המקוונים מבקשים לצרף את המכתבים לחברה ואת התשובות שלה. שמרו אותם.</small>`
+      : `<div class="row"><button class="btn ghost small" type="button" data-show-complaint>הצגת טיוטת התלונה</button></div>`}
+    </section>`;
+  }
+
+  // timeline
+  html += `<section class="panel"><h3>היסטוריה</h3><ol class="timeline">${(c.events||[]).slice().reverse().map(ev=>`<li><div><time>${fmtFull(ev.t)}</time>${esc(ev.text)}</div></li>`).join('')}</ol></section>`;
+  return html + delHTML(c);
+}
+function delHTML(c){
+  return `<div style="padding-block:18px"><button class="linkish" type="button" data-del="${esc(c.id)}">${S.confirmDel===c.id?'בטוח? לחצו שוב כדי למחוק את הפנייה':'מחיקת הפנייה'}</button></div>`;
+}
+
+function render(){
+  const app = $('app');
+  const keep = {};
+  app.querySelectorAll('input[id],textarea[id]').forEach(el=>{ keep[el.id] = el.value; });
+  const focusId = document.activeElement?.id;
+  const c = S.cases[S.caseId];
+  app.innerHTML = (S.view==='case' && c) ? viewCase(c) : viewHome();
+  for(const [id,v] of Object.entries(keep)){ const el = $(id); if(el && el.value!==v && el.tagName!=='BUTTON') el.value = v; }
+  if(focusId && $(focusId)) $(focusId).focus();
+}
+
+function go(view, id){
+  S.view = view; S.caseId = id||null; S.tab='letter'; S.editing=false; S.showComplaint=false; S.confirmDel=null; S.err=null;
+  render(); window.scrollTo(0,0);
+}
+
+/* ---------- actions ---------- */
+async function copy(text, btn){
+  const old = btn.textContent;
+  try{ await navigator.clipboard.writeText(text); btn.textContent='הועתק'; }
+  catch(e){ btn.textContent='סמנו את הטקסט והעתיקו'; }
+  setTimeout(()=>{ btn.textContent = old; }, 1800);
+}
+
+document.addEventListener('click', async ev=>{
+  const t = ev.target.closest('button,a'); if(!t) return;
+  const d = t.dataset, c = S.cases[S.caseId];
+  if('home' in d) go('home');
+  else if(d.case) go('case', d.case);
+  else if(d.ex){ S.draft = d.ex; render(); $('story').value = d.ex; $('story').focus(); }
+  else if('stop' in d){ S.ctl?.abort(); }
+  else if(d.tab){ S.tab = d.tab; S.editing=false; render(); }
+  else if('edit' in d){ S.editing = true; render(); }
+  else if('cancelEdit' in d){ S.editing = false; render(); }
+  else if('saveLetter' in d){
+    const v = $('letterEdit').value; const i = v.indexOf('\n');
+    c.plan.letter = {subject: i>0 ? v.slice(0,i).trim() : '', body: i>0 ? v.slice(i+1).replace(/^\n+/,'') : v};
+    log(c,'ערכת את המכתב'); S.editing=false; await saveCase(c); render();
+  }
+  else if(d.copy){
+    const p = c.plan;
+    const text = d.copy==='letter' ? p.letter.subject+'\n\n'+p.letter.body : d.copy==='wa' ? p.whatsapp : p.escalation.complaint;
+    copy(text, t);
+  }
+  else if(d.copyReply){
+    const r = (c.replies||[]).find(r=>String(r.t)===d.copyReply);
+    if(r?.result?.followup) copy(r.result.followup.subject+'\n\n'+r.result.followup.body, t);
+  }
+  else if('sent' in d){
+    c.status='waiting'; c.sentAt=Date.now(); c.dueAt=Date.now()+c.plan.followup_days*DAY;
+    log(c,'הפנייה נשלחה לחברה'); await saveCase(c); render();
+  }
+  else if('resolved' in d){ c.status='resolved'; log(c,'הבעיה נפתרה'); await saveCase(c); render(); }
+  else if('showComplaint' in d){ S.showComplaint = true; render(); }
+  else if('escalated' in d){ c.status='escalated'; log(c,'הוגשה תלונה ל'+(c.plan.escalation.body||'גוף הפיקוח')); await saveCase(c); render(); }
+  else if(d.del){
+    if(S.confirmDel!==d.del){ S.confirmDel = d.del; render(); return; }
+    await deleteCase(d.del); go('home');
+  }
+});
+
+document.addEventListener('input', e=>{ if(e.target.id==='story') S.draft = e.target.value; });
+
+document.addEventListener('submit', async e=>{
+  e.preventDefault();
+  const id = e.target.id;
+  if(S.busy) return;
+  S.err = null;
+  try{
+    if(id==='newForm'){
+      const story = $('story').value.trim();
+      if(story.length<8){ toastErr('כתבו עוד קצת: מה קרה ועם איזו חברה.'); return; }
+      const analysis = await analyze(story);
+      const c = {id:newId(), createdAt:Date.now(), story, analysis, answers:{}, status:'questions', events:[]};
+      log(c,'נפתחה פנייה: '+analysis.summary);
+      S.draft=''; await saveCase(c); go('case', c.id);
+    }
+    else if(id==='qForm'){
+      const c = S.cases[S.caseId];
+      c.answers = {};
+      for(const q of c.analysis.questions){ const v = $('ans-'+q.id)?.value.trim(); if(v) c.answers[q.id]=v; }
+      const nm = $('ans-_name')?.value.trim(); if(nm) c.answers._name = nm;
+      await saveCase(c);
+      c.plan = await makePlan(c);
+      c.status = 'ready'; log(c,'הוכנו מכתב פנייה, תוכנית פעולה וטיוטת תלונה');
+      await saveCase(c); render();
+    }
+    else if(id==='replyForm'){
+      const c = S.cases[S.caseId];
+      const text = $('replyText').value.trim();
+      if(text.length<5){ toastErr('הדביקו את התשובה שקיבלתם.'); return; }
+      const result = await readReply(c, text);
+      (c.replies ||= []).push({t:Date.now(), text, result});
+      if(result.assessment==='resolved'){ c.status='resolved'; log(c,'התקבלה תשובה: הבעיה נפתרה'); }
+      else { c.status='waiting'; c.sentAt=Date.now(); c.dueAt=Date.now()+c.plan.followup_days*DAY; log(c,'התקבלה תשובה מהחברה והוכן מכתב המשך'); }
+      if(result.escalate) S.showComplaint = true;
+      await saveCase(c); render();
+    }
+  }catch(err){ toastErr(errText(err)); }
+});
+
+/* ---------- boot ---------- */
+async function init(){
+  try{ const raw = localStorage.getItem('beshmi.cases'); if(raw) S.cases = JSON.parse(raw)||{}; }catch(e){}
+  render();
+  if(!window.claude || typeof window.claude.use!=='function'){ S.ready=true; render(); return; }
+  const [sample, db, user] = await Promise.all([window.claude.use('sample'), window.claude.use('db'), window.claude.use('user')]);
+  S.sample = sample;
+  if(db && user){
+    try{ S.me = await user.id(); }catch(e){}
+    if(S.me){
+      S.db = db; S.store='db';
+      const local = S.cases; S.cases = {};
+      const timer = setTimeout(()=>{ if(!S.loaded){ S.ready=true; render(); } }, 10000);
+      casesCol().limit(200).onSnapshot(snap=>{
+        clearTimeout(timer); S.loaded = true;
+        const next = {};
+        for(const d of snap.docs) next[d.id] = d.data();
+        // keep any case whose write is still in flight
+        for(const [k,v] of Object.entries(S.cases)) if(!next[k] && Date.now()-(v.updatedAt||0)<15000) next[k]=v;
+        S.cases = next;
+        // move cases saved in this browser before signing in
+        for(const [k,v] of Object.entries(local)) if(!S.cases[k]){ S.cases[k]=v; casesCol().doc(k).set(v).catch(()=>{}); }
+        if(Object.keys(local).length){ try{ localStorage.removeItem('beshmi.cases'); }catch(e){} for(const k in local) delete local[k]; }
+        S.ready = true;
+        const ae = document.activeElement;
+        if(!(ae && /INPUT|TEXTAREA/.test(ae.tagName))) render();
+      }, ()=>{ clearTimeout(timer); S.store='memory'; S.ready=true; render(); });
+      return;
+    }
+  }
+  S.ready = true; render();
+}
+init();
+</script>
