@@ -171,7 +171,8 @@ export const TOOLS: NonNullable<AgentCreateParams["tools"]> = [
     type: "agent_toolset_20260401" as const,
     default_config: { enabled: false },
     configs: [
-      { name: "web_search" as const, enabled: true, user_location: { type: "approximate" as const, country: "IL", timezone: "Asia/Jerusalem" } },
+      // No user_location: the search provider does not support Israel as a location. The system prompt sets the Israeli context.
+      { name: "web_search" as const, enabled: true },
       { name: "web_fetch" as const, enabled: true, max_content_tokens: 30000 },
     ],
   },
