@@ -8,7 +8,7 @@
     "test": "tsx test/flow.test.ts && tsx test/setup.test.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
