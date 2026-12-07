@@ -239,18 +239,37 @@ async function ask(prompt, label){
   if(!S.sample) throw {code:'unavailable'};
   S.ctl = new AbortController();
   S.busy = label; render();
-  try{ return await S.sample.json(prompt, {modelTier:'default', signal:S.ctl.signal}); }
+  try{
+    const {text} = await S.sample(prompt + '\n\nענה ב-JSON תקין בלבד, בלי שום טקסט לפניו או אחריו.', {signal:S.ctl.signal});
+    return parseJSON(text);
+  }
   finally{ S.busy = null; S.ctl = null; }
 }
+function parseJSON(text){
+  const t = String(text||'').trim();
+  const tries = [t];
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/); if(fence) tries.push(fence[1]);
+  const a = t.indexOf('{'), b = t.lastIndexOf('}'); if(a>=0 && b>a) tries.push(t.slice(a,b+1));
+  for(const s of tries){ try{ return JSON.parse(s); }catch(e){} }
+  throw {code:'invalid_json'};
+}
 function errText(e){
-  switch(e?.code){
-    case 'not_granted': return 'כדי שהסוכן יעבוד צריך לאשר לדף להשתמש ב-Claude. רעננו את הדף ואשרו.';
-    case 'rate_limited': return 'יותר מדי בקשות ברגע זה. חכו דקה ונסו שוב.';
-    case 'invalid_json': return 'התשובה לא התקבלה בצורה תקינה. נסו שוב.';
-    case 'cancelled': return 'הפעולה בוטלה.';
-    case 'unavailable': return 'הסוכן לא זמין בתצוגה הזו. פתחו את הדף ב-claude.ai כשאתם מחוברים.';
-    default: return 'משהו השתבש. נסו שוב בעוד רגע.';
-  }
+  const code = e?.code || 'unknown';
+  const m = {
+    not_granted:'כדי שהסוכן יעבוד צריך לאשר לדף להשתמש ב-Claude. רעננו את הדף, לחצו שוב ואשרו בחלון שנפתח.',
+    sampling_disabled:'Claude לא זמין לחשבון הזה מתוך דפים. נסו לפתוח את הדף מחשבון claude.ai אחר.',
+    session_expired:'החיבור לחשבון פג. היכנסו מחדש ל-claude.ai ונסו שוב.',
+    rate_limited: e?.reason==='usage_limit' ? 'הגעתם למגבלת השימוש של Claude בחשבון שלכם. נסו שוב מאוחר יותר.' : 'יותר מדי בקשות ברגע זה. חכו דקה ונסו שוב.',
+    invalid_json:'התשובה לא התקבלה בצורה תקינה. נסו שוב.',
+    empty_completion:'לא התקבלה תשובה. נסו לנסח את הבעיה קצת אחרת.',
+    refused:'Claude לא הסכים לטפל בניסוח הזה. נסו לתאר את הבעיה אחרת.',
+    cancelled:'הפעולה בוטלה.',
+    unavailable:'הסוכן לא זמין בתצוגה הזו. פתחו את הדף בדפדפן ב-claude.ai כשאתם מחוברים.',
+    capability_disabled:'הסוכן לא זמין בתצוגה הזו. נסו לפתוח את הדף בדפדפן במחשב, או לעדכן את אפליקציית Claude.',
+    capability_removed:'הגרסה של האפליקציה ישנה מדי. עדכנו את אפליקציית Claude או פתחו את הדף בדפדפן.',
+    upstream_error:'תקלה זמנית אצל Claude. נסו שוב בעוד רגע.'
+  }[code] || 'משהו השתבש. נסו שוב בעוד רגע.';
+  return m + ' (קוד: ' + code + ')';
 }
 let toastTimer;
 function toastErr(t){ S.err = t; render(); clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ S.err=null; render(); }, 7000); }
