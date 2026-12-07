@@ -133,6 +133,7 @@ async function doSendEmail(c: Case, input: ToolInput): Promise<{ text: string; i
     return { text: `השליחה נכשלה: ${(e as Error).message}`, isError: true };
   }
   addMessage(c.id, "out_email", body, `${s(input.to_name)} <${to}>`, subject);
+  if (s(input.source)) addMessage(c.id, "system", `מקור הכתובת ${to}: ${s(input.source)}`);
   return { text: `המייל נשלח ל-${to}. תשובות יגיעו אליך כהודעת [מייל נכנס].`, isError: false };
 }
 

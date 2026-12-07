@@ -205,7 +205,7 @@ app.post("/cases", needUser, async (req: Authed, res) => {
   res.redirect(`/case/${id}`);
 });
 
-const KIND_LABEL: Record<string, string> = { agent: "הסוכן", user: "את/ה", out_email: "מייל שנשלח", in_email: "מייל שהתקבל", system: "מערכת" };
+const KIND_LABEL: Record<string, string> = { agent: "הסוכן", user: "את/ה", out_email: devMode ? "טיוטת מייל (מצב בדיקה: לא נשלח באמת)" : "מייל שנשלח", in_email: "מייל שהתקבל", system: "מערכת" };
 function timeline(msgs: Message[]) {
   return `<ol class="tl">${msgs.slice().reverse().map((m) => {
     const head = `<span class="who">${esc(KIND_LABEL[m.kind] || m.kind)} · ${fmt(m.created_at)}</span>`;
