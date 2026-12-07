@@ -1,5 +1,5 @@
 // The agent's definition: model, instructions and tools.
-// `npm run setup-agent` uploads this to Anthropic once (and updates it after changes).
+// src/setup.ts uploads this to Anthropic on first start (and updates it after changes).
 import type { AgentCreateParams, BetaManagedAgentsCustomToolParams } from "@anthropic-ai/sdk/resources/beta/agents/agents.js";
 
 export const AGENT_NAME = "Beshmi complaints agent";

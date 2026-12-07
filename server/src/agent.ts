@@ -56,7 +56,7 @@ async function flushInbox(caseId: string) {
 }
 
 export async function startCase(c: Case, user: User) {
-  if (!config.agentId || !config.environmentId) throw new Error("AGENT_ID / ENVIRONMENT_ID are not set. Run npm run setup-agent first.");
+  if (!config.agentId || !config.environmentId) throw new Error("AGENT_ID / ENVIRONMENT_ID are not set. The server sets them up on start (see src/setup.ts).");
   const session = await client.beta.sessions.create({
     agent: config.agentId,
     environment_id: config.environmentId,
