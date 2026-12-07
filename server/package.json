@@ -4,9 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/index.ts",
-    "setup-agent": "tsx scripts/setup-agent.ts",
     "check": "tsc --noEmit",
-    "test": "tsx test/flow.test.ts"
+    "test": "tsx test/flow.test.ts && tsx test/setup.test.ts"
   },
   "engines": {
     "node": ">=20"

@@ -25,21 +25,29 @@
 cd server
 npm install
 cp .env.example .env      # ומלאו את ANTHROPIC_API_KEY
-npm run setup-agent       # פעם אחת, מדפיס AGENT_ID ו-ENVIRONMENT_ID להדבקה ב-.env
-npm start                 # http://localhost:3000
+npm start                 # http://localhost:3000 (בהפעלה הראשונה הסוכן נוצר אוטומטית)
 npm test                  # בדיקה מלאה עם סוכן מדומה, בלי עלות
 ```
 כשאין `POSTMARK_TOKEN` השרת במצב פיתוח: מיילים מודפסים במסוף ולא נשלחים.
 
-## העלאה לאוויר (פעם אחת)
-1. **Anthropic:** פותחים חשבון ב-platform.claude.com, טוענים קרדיט, ויוצרים API key.
-2. **דומיין:** קונים שם, למשל `beshmi.co.il`.
-3. **Postmark** (שליחה וקבלה של מיילים):
+## העלאה לאוויר
+### שלב 1: בדיקה ב-Railway בלי מיילים אמיתיים
+1. **Anthropic:** ב-platform.claude.com יוצרים Workspace נפרד בשם `beshmi` עם מגבלת הוצאה חודשית, ובתוכו API key חדש. כך העלות של בשמי נפרדת מפרויקטים אחרים, ואפשר לבטל את המפתח בלי לפגוע בהם.
+2. **Railway:** בפרויקט חדש בוחרים Deploy from GitHub repo, את ה-repository ואת הענף.
+   - Settings: Root Directory = `server`. Networking: Generate Domain.
+   - מוסיפים Volume לשירות (Mount path `/data`). מסד הנתונים נשמר שם אוטומטית.
+   - Variables: `ANTHROPIC_API_KEY`, `ALLOWED_EMAILS` (המייל שלכם), `INBOUND_SECRET` (מחרוזת ארוכה אקראית).
+3. בהפעלה הראשונה השרת יוצר את הסוכן ב-Anthropic וזוכר אותו. אחרי כל שינוי בהוראות הסוכן הוא מתעדכן לבד.
+
+בשלב הזה הסוכן חוקר באמת ומנסח, אבל המיילים לא יוצאים: הם מופיעים בדף התיק. הכניסה מתבצעת בקישור ישיר שמופיע על המסך, ולכן חשוב להגדיר `ALLOWED_EMAILS`.
+
+### שלב 2: מיילים אמיתיים
+1. **דומיין:** קונים שם, למשל `beshmi.co.il`.
+2. **Postmark:**
    - יוצרים Server, ומאמתים את הדומיין לשליחה (רשומות DNS שהם נותנים).
-   - בהגדרות Inbound: מגדירים דומיין נכנס, למשל `mail.beshmi.co.il`, עם רשומת MX ל-`inbound.postmarkapp.com`, ו-Webhook לכתובת `https://<האתר>/inbound/postmark/<INBOUND_SECRET>`.
+   - בהגדרות Inbound: דומיין נכנס, למשל `mail.beshmi.co.il`, עם רשומת MX ל-`inbound.postmarkapp.com`, ו-Webhook לכתובת `https://<האתר>/inbound/postmark/<INBOUND_SECRET>`.
    - חשבון חדש ב-Postmark צריך אישור שלהם לפני שאפשר לשלוח לכל כתובת.
-4. **אחסון** (למשל Railway): מחברים את ה-repository, תיקיית שורש `server`, פקודת הרצה `npm start`, מוסיפים Volume ל-`/data` ומגדירים `DB_PATH=/data/beshmi.db` ואת שאר המשתנים מ-`.env.example`.
-5. מריצים פעם אחת `npm run setup-agent` ומעתיקים את `AGENT_ID` ו-`ENVIRONMENT_ID` להגדרות.
+3. ב-Railway מוסיפים `POSTMARK_TOKEN` ו-`MAIL_DOMAIN`, ואפשר לחבר את הדומיין לאתר (Custom Domain) ולהגדיר `BASE_URL`.
 
 ## עלויות (הערכה)
 - **Claude:** תשלום לפי שימוש. לכל תיק יש תקרה (`CASE_BUDGET_CENTS`, ברירת מחדל 5$). תיק רגיל אמור לעלות הרבה פחות, אבל צריך למדוד על תיקים אמיתיים.

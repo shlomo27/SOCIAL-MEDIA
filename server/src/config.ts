@@ -9,10 +9,13 @@ function env(name: string, fallback?: string): string {
 export const config = {
   port: Number(env("PORT", "3000")),
   /** Public address of this server, e.g. https://beshmi.co.il (used in login links). */
-  baseUrl: env("BASE_URL", "http://localhost:3000").replace(/\/$/, ""),
-  dbPath: env("DB_PATH", "./data/beshmi.db"),
+  // On Railway these fall back to the service's public domain and its attached volume.
+  baseUrl: env("BASE_URL", process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "http://localhost:3000").replace(/\/$/, ""),
+  dbPath: env("DB_PATH", process.env.RAILWAY_VOLUME_MOUNT_PATH ? `${process.env.RAILWAY_VOLUME_MOUNT_PATH}/beshmi.db` : "./data/beshmi.db"),
+  /** If set (comma separated), only these emails can log in. Use it while testing. */
+  allowedEmails: (process.env.ALLOWED_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean),
 
-  /** Created once by `npm run setup-agent`. */
+  /** Optional: if empty, the server creates the agent on first start and remembers it. */
   agentId: process.env.AGENT_ID || "",
   environmentId: process.env.ENVIRONMENT_ID || "",
   /** Hard spending cap per case, in US cents ("500" = $5). */

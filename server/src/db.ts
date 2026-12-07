@@ -9,6 +9,7 @@ db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
 
 db.exec(`
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,
@@ -127,4 +128,11 @@ export function updateCase(id: string, fields: Partial<Omit<Case, "id">>) {
 export function addMessage(caseId: string, kind: string, body: string, addr: string | null = null, subject: string | null = null) {
   q.addMessage.run(caseId, kind, addr, subject, body, Date.now());
   updateCase(caseId, {});
+}
+
+export function getSetting(key: string): string | undefined {
+  return (db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | undefined)?.value;
+}
+export function setSetting(key: string, value: string) {
+  db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
 }

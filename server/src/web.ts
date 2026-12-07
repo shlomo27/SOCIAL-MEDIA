@@ -130,6 +130,8 @@ app.get("/", (req: Authed, res) => {
 app.post("/login", async (req, res) => {
   const email = String(req.body.email || "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.redirect("/");
+  if (config.allowedEmails.length && !config.allowedEmails.includes(email))
+    return res.send(page("הגישה סגורה", `<h1>בשמי עדיין בבדיקות</h1><p>כרגע הכניסה פתוחה רק למשתמשים מוזמנים.</p><p><a href="/">חזרה</a></p>`));
   const t = token();
   db.prepare("INSERT INTO login_tokens (token, email, expires_at) VALUES (?, ?, ?)").run(t, email, Date.now() + 30 * 60e3);
   const link = `${config.baseUrl}/auth?t=${t}`;
