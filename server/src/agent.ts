@@ -1,9 +1,11 @@
 // Runs cases on Claude Managed Agents: starts a session per case, feeds it news
 // (incoming email, follow-up times, the customer's answers) and carries out its custom tools.
 import Anthropic from "@anthropic-ai/sdk";
+import crypto from "node:crypto";
 import { config } from "./config.js";
-import { addMessage, Case, db, q, updateCase, User } from "./db.js";
+import { addMessage, Case, copyAddress, db, q, updateCase, User } from "./db.js";
 import { caseAddress, sendEmail } from "./email.js";
+import { sendToCustomer } from "./wa-api.js";
 
 let client = new Anthropic();
 /** For tests only: replace the API client with a fake. */
@@ -55,6 +57,21 @@ async function flushInbox(caseId: string) {
   }
 }
 
+/** Opens a case for the customer and starts its agent. Returns the case id. */
+export async function createCase(user: User, story: string, approveEach = false): Promise<string> {
+  const id = crypto.randomBytes(6).toString("hex");
+  const now = Date.now();
+  db.prepare("INSERT INTO cases (id, user_id, story, approve_each, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, user.id, story, approveEach ? 1 : 0, now, now);
+  addMessage(id, "user", story);
+  try {
+    await startCase(q.caseById.get(id)!, user);
+  } catch (e) {
+    console.error(e);
+    updateCase(id, { status: "error", summary: "לא הצלחנו להפעיל את הסוכן. נסו שוב מאוחר יותר." });
+  }
+  return id;
+}
+
 export async function startCase(c: Case, user: User) {
   if (!config.agentId || !config.environmentId) throw new Error("AGENT_ID / ENVIRONMENT_ID are not set. The server sets them up on start (see src/setup.ts).");
   const session = await client.beta.sessions.create({
@@ -89,13 +106,27 @@ async function toolResult(sessionId: string, toolUseId: string, text: string, is
   });
 }
 
-async function notifyUser(c: Case, subject: string, text: string) {
+/** A short name for the case, used when a WhatsApp customer has more than one open case. */
+function caseLabel(c: Case) {
+  const open = q.openCasesByUser.all(c.user_id);
+  if (open.length < 2) return "";
+  return `📁 ${c.company || c.title || "תיק " + c.id}\n`;
+}
+
+/** Tells the customer something: on WhatsApp if they use it, otherwise by email. */
+async function notifyUser(c: Case, subject: string, text: string, waText?: string) {
   const user = q.userById.get(c.user_id);
   if (!user) return;
+  if (user.wa_id) {
+    db.prepare("UPDATE cases SET wa_notified = 1 WHERE id = ?").run(c.id);
+    await sendToCustomer(user, caseLabel(c) + (waText ?? text), c.company || c.title);
+    return;
+  }
+  if (!copyAddress(user)) return;
   try {
     await sendEmail({
       from: `בשמי <${caseAddress(c.id)}>`,
-      to: user.email,
+      to: copyAddress(user)!,
       subject,
       text: `${text}\n\nלצפייה בתיק: ${config.baseUrl}/case/${c.id}\nאפשר גם להשיב למייל הזה, והתשובה תגיע לסוכן.`,
     });
@@ -124,7 +155,7 @@ async function doSendEmail(c: Case, input: ToolInput): Promise<{ text: string; i
     await sendEmail({
       from: `${user.name} באמצעות בשמי <${caseAddress(c.id)}>`,
       to,
-      cc: user.email,
+      cc: copyAddress(user) || undefined,
       replyTo: caseAddress(c.id),
       subject,
       text: body,
@@ -154,7 +185,7 @@ async function handleTool(c: Case, toolUseId: string, name: string, input: ToolI
       const question = s(input.question);
       updateCase(c.id, { question, status: "needs_user" });
       addMessage(c.id, "agent", question, null, "שאלה אליך");
-      await notifyUser(c, "בשמי: צריך ממך משהו קטן", question);
+      await notifyUser(c, "בשמי: צריך ממך משהו קטן", question, `❓ ${question}`);
       return toolResult(sid, toolUseId, "השאלה נשלחה ללקוח. התשובה תגיע בהודעה שמתחילה ב-[תשובת הלקוח]. סיים את התור עכשיו.");
     }
     case "schedule_followup": {
@@ -174,13 +205,18 @@ async function handleTool(c: Case, toolUseId: string, name: string, input: ToolI
       const complaint = JSON.stringify({ regulator: s(input.regulator), how: s(input.how_to_submit), text: s(input.text) });
       updateCase(c.id, { complaint, status: "complaint_ready" });
       addMessage(c.id, "agent", `הכנתי תלונה ל${s(input.regulator)}. היא מחכה לך בדף התיק עם הוראות הגשה.`);
-      await notifyUser(c, `בשמי: תלונה ל${s(input.regulator)} מוכנה להגשה`, `החברה לא פתרה את הבעיה, ולכן הכנתי תלונה ל${s(input.regulator)}.\nההגשה דורשת הזדהות שלך, ולכן צריך שתגיש/י אותה בעצמך. הטקסט וההוראות מחכים בדף התיק.`);
+      await notifyUser(
+        c,
+        `בשמי: תלונה ל${s(input.regulator)} מוכנה להגשה`,
+        `החברה לא פתרה את הבעיה, ולכן הכנתי תלונה ל${s(input.regulator)}.\nההגשה דורשת הזדהות שלך, ולכן צריך שתגיש/י אותה בעצמך. הטקסט וההוראות מחכים בדף התיק.`,
+        `📝 החברה לא פתרה את הבעיה, ולכן הכנתי תלונה ל${s(input.regulator)}. ההגשה דורשת הזדהות שלך, אז צריך שתגיש/י אותה בעצמך.\n\n*איך מגישים:*\n${s(input.how_to_submit)}\n\n*נוסח התלונה להעתקה:*\n${s(input.text)}\n\nכשהגשת, כתוב/כתבי לי כאן ואמשיך לעקוב.`,
+      );
       return toolResult(sid, toolUseId, "התלונה נשמרה והלקוח קיבל הודעה. אם הלקוח יעדכן שהגיש, המשך לעקוב.");
     }
     case "close_case": {
       const outcome = ["resolved", "partially_resolved", "not_resolved"].includes(s(input.outcome)) ? s(input.outcome) : "resolved";
       updateCase(c.id, { status: outcome, summary: s(input.summary), followup_at: null, question: null });
-      await notifyUser(c, `בשמי: ${STATUS_LABEL[outcome]}`, s(input.summary));
+      await notifyUser(c, `בשמי: ${STATUS_LABEL[outcome]}`, s(input.summary), `${outcome === "resolved" ? "✅" : "ℹ️"} *${STATUS_LABEL[outcome]}*\n${s(input.summary)}`);
       return toolResult(sid, toolUseId, "התיק נסגר.");
     }
     default:
@@ -215,6 +251,15 @@ function textOf(content: unknown): string {
   return content.map((b: any) => (b?.type === "text" ? b.text : "")).join("").trim();
 }
 
+/** At the end of the agent's turn, WhatsApp customers get its update, unless they were already told something this turn. */
+async function sendTurnUpdate(caseId: string) {
+  const c = q.caseById.get(caseId)!;
+  const user = q.userById.get(c.user_id)!;
+  db.prepare("UPDATE cases SET wa_update = NULL, wa_notified = 0 WHERE id = ?").run(caseId);
+  if (!user.wa_id || c.wa_notified || !c.wa_update) return;
+  await sendToCustomer(user, caseLabel(c) + c.wa_update, c.company || c.title);
+}
+
 async function pollCase(c: Case) {
   const sid = c.session_id!;
   await flushInbox(c.id);
@@ -232,7 +277,10 @@ async function pollCase(c: Case) {
     switch (e.type) {
       case "agent.message": {
         const t = textOf(e.content);
-        if (t) addMessage(c.id, "agent", t);
+        if (t) {
+          addMessage(c.id, "agent", t);
+          db.prepare("UPDATE cases SET wa_update = ? WHERE id = ?").run(t, c.id); // the last one in a turn is the update for the customer
+        }
         break;
       }
       case "agent.custom_tool_use":
@@ -243,9 +291,11 @@ async function pollCase(c: Case) {
         break;
       case "session.status_running":
         idleEndTurn = false;
+        db.prepare("UPDATE cases SET wa_update = NULL, wa_notified = 0 WHERE id = ?").run(c.id);
         break;
       case "session.status_idle":
         idleEndTurn = e.stop_reason?.type === "end_turn";
+        if (idleEndTurn) await sendTurnUpdate(c.id);
         if (e.stop_reason?.type === "budget_reached") {
           updateCase(c.id, { status: "error", summary: "התיק הגיע לתקרת העלות שהוגדרה. צריך להגדיל את התקרה כדי להמשיך." });
         }

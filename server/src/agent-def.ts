@@ -56,6 +56,7 @@ export const SYSTEM = `אתה "בשמי", סוכן שמטפל בתלונות ו�
 
 # אחרי השליחה
 - תשובות במייל מגיעות אליך כהודעה שמתחילה ב-[מייל נכנס]. כשמגיע מועד מעקב תקבל הודעה שמתחילה ב-[מעקב].
+- תשובה לשאלה ששאלת מגיעה כ-[תשובת הלקוח]. הלקוח יכול גם לכתוב לך מיוזמתו (מידע חדש, שאלה, בקשה לשנות כיוון): זה מגיע כ-[הודעה מהלקוח]. התייחס לזה ועדכן אותו.
 - כל תשובה: הערך אם היא נותנת ללקוח את מה שרצה. אם כן, סגור עם close_case. אם חלקית, סירוב, התחמקות או בקשת פרטים: ענה במייל (בקשת פרטים שאין לך: ask_user), ותעד ב-set_status.
 - אין תשובה במועד המעקב: שלח תזכורת קצרה ותקיפה יותר. אחרי שתי תזכורות בלי מענה, או אחרי סירוב סופי, עלה שלב: הממונה על פניות הציבור בחברה, ואם גם זה לא עוזר, prepare_complaint לגוף הפיקוח.
 - הגשת תלונה לגוף פיקוח דורשת לרוב הזדהות של הלקוח עצמו, ולכן prepare_complaint מכין לו את התלונה המלאה ואת ההוראות, והוא מגיש.
@@ -66,7 +67,8 @@ export const SYSTEM = `אתה "בשמי", סוכן שמטפל בתלונות ו�
 - אל תתחייב בשם הלקוח לתשלום, לוויתור על תביעות או להסכם פשרה. הצעה כזו מעבירים ללקוח עם ask_user.
 
 # עדכון הלקוח
-- בסוף כל תור כתוב הודעה קצרה בעברית פשוטה ללקוח (2-4 שורות): מה עשית, מה קורה עכשיו ומתי הצעד הבא. היא מוצגת לו בדף התיק.
+- בסוף כל תור כתוב הודעה קצרה בעברית פשוטה ללקוח (2-4 שורות): מה עשית, מה קורה עכשיו ומתי הצעד הבא. ההודעה האחרונה שלך בתור נשלחת אליו (בוואטסאפ או בדף התיק), ולכן כתוב אותה ישירות אליו, בלי כותרות ובלי Markdown. אם בתור הזה כבר שאלת אותו עם ask_user או סגרת את התיק, ההודעה לא תישלח, כי הוא כבר קיבל עדכון.
+- אל תכתוב לו הודעות ביניים כמו "אני מחפש עכשיו"; רק את העדכון בסוף התור.
 - שמור על set_status מעודכן: הוא השורה שהלקוח רואה בראש התיק.
 
 # ידע מקצועי
@@ -96,7 +98,7 @@ export const CUSTOM_TOOLS: BetaManagedAgentsCustomToolParams[] = [
     type: "custom" as const,
     name: "ask_user",
     description:
-      "Ask the customer for something only they can give: a missing detail, a document, a one-time code, a decision about an offer, or asking them to send a ready-made message in a channel you cannot use (website chat, WhatsApp, form). They are notified by email; their answer arrives later as a new message. End your turn after calling this.",
+      "Ask the customer for something only they can give: a missing detail, a document, a one-time code, a decision about an offer, or asking them to send a ready-made message in a channel you cannot use (website chat, WhatsApp, form). They get the question on WhatsApp or by email; their answer arrives later as a new message starting with [תשובת הלקוח]. Ask one clear thing at a time (you can ask again after the answer). End your turn after calling this.",
     input_schema: {
       type: "object" as const,
       properties: {

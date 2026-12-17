@@ -72,18 +72,57 @@ CREATE TABLE IF NOT EXISTS agent_inbox (
   sent INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS wa_outbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  text TEXT NOT NULL,
+  sent INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS wa_seen (
+  id TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS processed_events (
   event_id TEXT PRIMARY KEY,
   case_id TEXT NOT NULL
 );
 `);
 
-export type User = { id: number; email: string; name: string; phone: string; id_number: string; created_at: number };
+// Columns added after the first release (SQLite has no "ADD COLUMN IF NOT EXISTS").
+function addColumn(table: string, column: string, type: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+}
+addColumn("users", "wa_id", "TEXT");            // WhatsApp number, e.g. 972541234567
+addColumn("users", "wa_state", "TEXT");         // where the WhatsApp sign-up conversation stands
+addColumn("users", "wa_last_in", "INTEGER");    // last message from the customer (opens Meta's 24-hour window)
+addColumn("users", "wa_template_at", "INTEGER");
+addColumn("users", "wa_draft", "TEXT");         // a story sent before sign-up finished
+addColumn("users", "cc_email", "TEXT");         // optional address that gets a copy of every email
+addColumn("users", "consent_at", "INTEGER");
+addColumn("cases", "wa_update", "TEXT");        // the agent's latest update, sent when its turn ends
+addColumn("cases", "wa_notified", "INTEGER NOT NULL DEFAULT 0");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_wa_id ON users(wa_id) WHERE wa_id IS NOT NULL");
+
+export type User = {
+  id: number; email: string; name: string; phone: string; id_number: string; created_at: number;
+  wa_id: string | null; wa_state: string | null; wa_last_in: number | null; wa_template_at: number | null;
+  wa_draft: string | null; cc_email: string | null; consent_at: number | null;
+};
+
+/** WhatsApp customers get a placeholder login email on the reserved .invalid domain, which never receives mail. */
+export const isPlaceholderEmail = (email: string) => email.endsWith(".invalid");
+/** Where the customer's copy of each email goes, if anywhere. */
+export function copyAddress(u: User): string | null {
+  if (u.cc_email) return u.cc_email;
+  return isPlaceholderEmail(u.email) ? null : u.email;
+}
 export type Case = {
   id: string; user_id: number; story: string; title: string; company: string; status: string; summary: string;
   session_id: string | null; approve_each: number; question: string | null; complaint: string | null;
   followup_at: number | null; followup_reason: string | null; active: number; cursor_ts: string | null;
-  created_at: number; updated_at: number;
+  created_at: number; updated_at: number; wa_update: string | null; wa_notified: number;
 };
 export type Message = { id: number; case_id: string; kind: string; addr: string | null; subject: string | null; body: string; created_at: number };
 export type PendingAction = { id: number; case_id: string; tool_use_id: string; tool_name: string; input: string; state: string; created_at: number };
@@ -93,6 +132,9 @@ export const q = {
   userById: db.prepare<[number], User>("SELECT * FROM users WHERE id = ?"),
   insertUser: db.prepare("INSERT INTO users (email, created_at) VALUES (?, ?)"),
   updateProfile: db.prepare("UPDATE users SET name = ?, phone = ?, id_number = ? WHERE id = ?"),
+
+  userByWa: db.prepare<[string], User>("SELECT * FROM users WHERE wa_id = ?"),
+  openCasesByUser: db.prepare<[number], Case>("SELECT * FROM cases WHERE user_id = ? AND status NOT IN ('resolved','partially_resolved','not_resolved') ORDER BY updated_at DESC"),
 
   caseById: db.prepare<[string], Case>("SELECT * FROM cases WHERE id = ?"),
   casesByUser: db.prepare<[number], Case>("SELECT * FROM cases WHERE user_id = ? ORDER BY updated_at DESC"),
@@ -135,4 +177,11 @@ export function getSetting(key: string): string | undefined {
 }
 export function setSetting(key: string, value: string) {
   db.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
+}
+
+export function updateUser(id: number, fields: Partial<Omit<User, "id">>) {
+  const keys = Object.keys(fields);
+  if (!keys.length) return;
+  const sets = keys.map((k) => `${k} = @${k}`).join(", ");
+  db.prepare(`UPDATE users SET ${sets} WHERE id = @__id`).run({ ...fields, __id: id });
 }

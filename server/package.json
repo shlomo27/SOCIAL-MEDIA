@@ -5,7 +5,7 @@
   "scripts": {
     "start": "tsx src/index.ts",
     "check": "tsc --noEmit",
-    "test": "tsx test/flow.test.ts && tsx test/setup.test.ts"
+    "test": "tsx test/flow.test.ts && tsx test/setup.test.ts && tsx test/whatsapp.test.ts"
   },
   "engines": {
     "node": ">=22"

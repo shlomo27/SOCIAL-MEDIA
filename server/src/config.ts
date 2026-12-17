@@ -28,9 +28,28 @@ export const config = {
   /** Shared secret appended to the inbound-email webhook URL. */
   inboundSecret: env("INBOUND_SECRET", "dev-secret"),
 
+  /** WhatsApp Cloud API (Meta). Empty token = WhatsApp messages are printed instead of sent. */
+  whatsapp: {
+    token: process.env.WHATSAPP_TOKEN || "",
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || "",
+    /** Any string; typed again in Meta's webhook settings so Meta can confirm the webhook is ours. */
+    verifyToken: env("WHATSAPP_VERIFY_TOKEN", "beshmi-verify"),
+    /** The Meta app's secret, used to check that webhook calls really come from Meta. */
+    appSecret: process.env.WHATSAPP_APP_SECRET || "",
+    apiVersion: env("WHATSAPP_API_VERSION", "v23.0"),
+    /** Approved template used to reach a customer more than 24 hours after their last message. */
+    template: process.env.WHATSAPP_TEMPLATE || "",
+    templateLang: env("WHATSAPP_TEMPLATE_LANG", "he"),
+    /** "1" if the template has one {{1}} variable in its body (filled with the case's company or title). */
+    templateHasParam: process.env.WHATSAPP_TEMPLATE_PARAM === "1",
+    /** If set (comma separated, e.g. 972541234567), only these numbers are served. Use it while testing. */
+    allowedPhones: (process.env.ALLOWED_PHONES || "").split(",").map((p) => p.replace(/\D/g, "")).filter(Boolean),
+  },
+
   /** Limits that keep the agent from flooding a company. */
   maxEmailsPerCasePerDay: Number(env("MAX_EMAILS_PER_CASE_PER_DAY", "4")),
   pollSeconds: Number(env("POLL_SECONDS", "8")),
 };
 
 export const devMode = !config.postmarkToken;
+export const waEnabled = !!(config.whatsapp.token && config.whatsapp.phoneNumberId);

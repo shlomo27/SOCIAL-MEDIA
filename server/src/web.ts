@@ -3,10 +3,12 @@ import express, { Request, Response, NextFunction } from "express";
 import { config, devMode } from "./config.js";
 import { addMessage, Case, db, Message, q, updateCase, User } from "./db.js";
 import { caseAddress, caseIdFromInbound, inboundText, InboundEmail, sendEmail } from "./email.js";
-import { decidePending, startCase, STATUS_LABEL, tellAgent } from "./agent.js";
+import { createCase, decidePending, STATUS_LABEL, tellAgent } from "./agent.js";
+import { whatsappRouter } from "./whatsapp.js";
 
 export const app = express();
 app.disable("x-powered-by");
+app.use("/whatsapp", whatsappRouter); // reads the raw body itself, to check Meta's signature
 app.use("/inbound", express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ extended: false, limit: "200kb" }));
 
@@ -192,16 +194,7 @@ app.post("/profile", needUser, (req: Authed, res) => {
 app.post("/cases", needUser, async (req: Authed, res) => {
   const story = String(req.body.story || "").trim().slice(0, 4000);
   if (story.length < 15 || !req.body.authorize) return res.redirect("/");
-  const id = crypto.randomBytes(6).toString("hex");
-  const now = Date.now();
-  db.prepare("INSERT INTO cases (id, user_id, story, approve_each, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, req.user!.id, story, req.body.approve_each ? 1 : 0, now, now);
-  addMessage(id, "user", story);
-  try {
-    await startCase(q.caseById.get(id)!, req.user!);
-  } catch (e) {
-    console.error(e);
-    updateCase(id, { status: "error", summary: "לא הצלחנו להפעיל את הסוכן. נסו שוב מאוחר יותר." });
-  }
+  const id = await createCase(req.user!, story, !!req.body.approve_each);
   res.redirect(`/case/${id}`);
 });
 
@@ -297,7 +290,7 @@ app.post("/inbound/postmark/:secret", (req, res) => {
   const from = (m.FromFull?.Email || m.From || "").toLowerCase();
   const text = inboundText(m);
   const user = q.userById.get(c.user_id)!;
-  if (from === user.email.toLowerCase()) {
+  if (from === user.email.toLowerCase() || from === (user.cc_email || "").toLowerCase()) {
     addMessage(c.id, "user", text);
     updateCase(c.id, { question: null });
     tellAgent(c.id, `[תשובת הלקוח] (במייל) ${text}`);
